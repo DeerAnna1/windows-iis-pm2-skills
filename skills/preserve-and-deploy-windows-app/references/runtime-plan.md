@@ -27,7 +27,7 @@ Read this reference immediately before running `prepare_runtime.py`. The plan is
 }
 ```
 
-`applicationName` must exactly equal the Git root directory name. The target OS must be Windows. Record unavailable or failed validation honestly; packaging may complete, but the final status stays `BLOCKED`.
+`applicationName` must exactly equal the Git root directory name. The target OS must be Windows. Record unavailable or failed local preparation validation honestly; a required failed or ambiguous local check keeps the final status `BLOCKED`. Record IIS, PM2, server port ownership, target health, and other server-only checks separately as deferred deployment checks; their absence does not block local `READY`.
 
 ## Frontend record
 

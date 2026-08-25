@@ -254,7 +254,7 @@ On any failed verification, stop only the named processes, restore the timestamp
     build_lines = [f"- `{key}`: `{value}`" for key, value in sorted(build_validation.items())]
     release = f"""# Release report
 
-Packaging status: `PREPARED` (the agent may report `READY` only after every preservation and runtime gate passes).
+Packaging status: `PREPARED` (the agent may report local preparation `READY` after every local preservation, packaging, and feasible runtime gate passes; target-server checks remain pending).
 
 - Application: `{application}`
 - Server root: `{server_root}`
@@ -266,7 +266,7 @@ Packaging status: `PREPARED` (the agent may report `READY` only after every pres
 
 {os.linesep.join(build_lines) if build_lines else '- No results supplied; final status must be BLOCKED.'}
 
-## Deployment validation results
+## Local preparation validation results
 
 {os.linesep.join(validation_lines) if validation_lines else '- No results supplied; final status must be BLOCKED.'}
 

@@ -11,8 +11,8 @@ The skill is intentionally conservative:
 - The repository name is the application name.
 - The user must supply every IIS and backend listening port.
 - Business source, dependencies, routes, configuration semantics, and data structures are preserved by default.
-- A result is either `READY` or `BLOCKED`; required but unverified behavior is never called ready.
-- Server-side port ownership is checked before an update, and unknown processes are never terminated automatically.
+- A result is either `READY` or `BLOCKED`; `READY` means the local deployment package is ready to take to the server, not that the server is already deployed.
+- Local IIS, PM2, Windows Server, and target-server access are not required. The generated server runbook checks port ownership before an update and never terminates unknown processes automatically.
 
 ## Use
 

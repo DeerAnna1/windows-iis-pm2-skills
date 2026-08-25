@@ -214,6 +214,9 @@ class PrepareRuntimeTests(unittest.TestCase):
             self.assertEqual(manifest["serverRoot"], "C:/Procurement/Apps/sample-app")
             self.assertEqual({item["name"] for item in manifest["processes"]}, {"api", "worker"})
             self.assertEqual(manifest["excludedProcesses"], [])
+            release_report = (root / "deploy/RELEASE-REPORT.md").read_text(encoding="utf-8")
+            self.assertIn("local preparation `READY`", release_report)
+            self.assertIn("target-server checks remain pending", release_report)
             self.assertTrue(manifest["artifacts"])
             for artifact in manifest["artifacts"]:
                 content = (root / artifact["path"]).read_bytes()

@@ -1,6 +1,6 @@
 # Windows Server, IIS, PM2, update, and rollback
 
-Read this reference when generating server instructions and before every deployment or update.
+Read this reference when generating server instructions and before every deployment or update. During ordinary local skill execution, generate these instructions but do not run IIS, PM2, port-owner, health, or rollback checks. They run later on the target Windows Server and are not prerequisites for local `READY`.
 
 ## Fixed layout
 

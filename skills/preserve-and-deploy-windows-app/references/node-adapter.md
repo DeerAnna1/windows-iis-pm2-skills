@@ -18,9 +18,9 @@ PM2 does not make repository `.env.example` values active. Document secure one-t
 
 ## Validation
 
-- Start each process from its generated runtime directory with production settings.
-- Verify HTTP/WebSocket routes, worker/queue behavior, scheduled tasks, signals, and logs as applicable.
-- On Windows, confirm native modules load under the recorded Node version and architecture.
+- Start each process from its generated runtime directory with production settings when the required local Node runtime is available.
+- Perform locally feasible HTTP/WebSocket, worker/queue, scheduled-task, signal, and log checks.
+- Record compatibility evidence for native modules; require their actual load check later on the target Windows environment.
 - Confirm runtime `require`/import paths do not escape into source or developer paths.
 
-If Windows-compatible production dependencies cannot be generated, return `BLOCKED`.
+If Windows-compatible production dependencies cannot be generated or supported by concrete compatibility evidence, return `BLOCKED`. Do not require local PM2; put PM2 startup, process ownership, target health, and log checks in the server runbook.

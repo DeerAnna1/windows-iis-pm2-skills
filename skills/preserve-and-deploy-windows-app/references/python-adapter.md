@@ -16,9 +16,9 @@ Use the server virtual environment's `python.exe` or an explicitly documented in
 
 ## Validation
 
-- Build/install from the wheelhouse on a clean Windows-compatible environment with network access disabled.
-- Start every process from the generated runtime directory.
-- Verify import completeness, health endpoints, workers/schedulers, writable paths, logs, and graceful stop.
+- When a compatible builder is available, build/install from the wheelhouse on a clean Windows-compatible environment with network access disabled; otherwise record concrete wheel compatibility evidence and the exact target installation check.
+- Start every process that can run with the available local Python runtime from the generated runtime directory.
+- Perform locally feasible import, health, worker/scheduler, writable-path, log, and graceful-stop checks; defer target-only checks to the server runbook.
 - Record Python version, architecture, packaging command, and hashes.
 
-If any required dependency lacks a compatible wheel and no reviewed offline installation path exists, return `BLOCKED`.
+If any required dependency lacks a compatible wheel or other concrete compatibility evidence and no reviewed offline installation path exists, return `BLOCKED`. Do not require local PM2 or Windows Server access.

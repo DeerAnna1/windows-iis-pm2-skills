@@ -1,6 +1,6 @@
 # Preservation contract and release gates
 
-Read this reference before approving any deployment plan and again before reporting completion.
+Read this reference before approving any deployment plan and again before reporting local preparation complete.
 
 ## Existing behavior is the contract
 
@@ -27,7 +27,7 @@ Record before changes:
 - unavailable checks and the exact missing condition;
 - runtime and package-manager versions.
 
-After packaging, repeat the same feasible commands. An existing failure may remain documented, but a new failure is a blocker. A check that was never run is not a pass.
+After packaging, repeat the same locally feasible commands. An existing failure may remain documented, but a new failure is a blocker. A local check that was never run is not a pass. Target-server-only checks are recorded as deferred deployment checks, not failed local checks.
 
 ## Writable and persistent data
 
@@ -49,10 +49,12 @@ Return `READY` only if:
 - all ports are supplied, unique, and consistently configured;
 - all processes and sites are accounted for;
 - all required runtime artifacts were locally built, copied, checksummed, and entered into Git scope;
-- deployed working-directory startup checks pass;
+- locally feasible generated working-directory startup checks pass, and target-only checks are documented precisely;
 - preservation comparison and regression checks introduce no failure;
 - Windows/architecture compatibility is proven for native dependencies;
 - IIS/PM2/update/rollback documentation is complete;
-- no required check remains ambiguous or unavailable.
+- no required local preparation check remains ambiguous or unavailable.
 
 Otherwise return `BLOCKED` with the precise missing input or failed gate. There is no partial-success state.
+
+`READY` means ready for server deployment, not deployed or production-verified. Local absence of IIS, PM2, Windows Server, or target-server access is expected. Generate the server prerequisites, port-owner checks, IIS/PM2 startup checks, health/smoke checks, and rollback procedure; do not require their execution to declare local preparation `READY`.

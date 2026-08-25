@@ -1,12 +1,12 @@
 ---
 name: preserve-and-deploy-windows-app
-description: Prepare unfamiliar or irregular applications for Windows Server deployment with IIS and PM2 while preserving existing behavior. Use when inspecting, packaging, or adapting frontend and Node, Java, Python, or mixed-stack applications for pull-and-run deployment.
+description: Locally prepare unfamiliar or irregular applications for later Windows Server deployment with IIS and PM2 while preserving existing behavior. Use when inspecting, packaging, or adapting frontend and Node, Java, Python, or mixed-stack applications into pull-and-run deployment material.
 license: Apache-2.0
 ---
 
 # Preserve and Deploy a Windows App
 
-Adapt one existing Git repository into one Windows Server application whose locally built runtime artifacts are committed under `deploy/runtime/`. Preserve current behavior first; prefer an additive deployment layer over source changes.
+Adapt one existing Git repository into one Windows Server application whose locally built runtime artifacts are committed under `deploy/runtime/`. Preserve current behavior first; prefer an additive deployment layer over source changes. Run this skill in the user's local project workspace. Do not assume that local IIS, PM2, Windows Server, or target-server access exists.
 
 ## Non-negotiable gates
 
@@ -18,7 +18,7 @@ Adapt one existing Git repository into one Windows Server application whose loca
 - Do not delete, move, rename, or rewrite business source by default. Do not upgrade frameworks, dependencies, databases, or runtimes, and do not change routes, authentication, environment-variable meaning, startup arguments, or data structures.
 - Never put secrets in the repository. Generate only `.env.example` files and one-time server configuration instructions.
 - Keep writable uploads, logs, caches, databases, and queues outside paths replaced by Git Pull or runtime packaging.
-- Return only `READY` or `BLOCKED`. Any unverified required function means `BLOCKED`.
+- Return only `READY` or `BLOCKED`. `READY` means the local artifacts and deployment material are ready to take to the server; it does not claim that the server has been deployed. Missing IIS, PM2, Windows Server access, server port checks, or server health results do not by themselves cause `BLOCKED`.
 
 ## Phase 1: read-only reconnaissance
 
@@ -76,24 +76,24 @@ Read [references/runtime-plan.md](references/runtime-plan.md), then run `python 
 
 Keep original `dist/`, `target/`, and similar output ignored if the project already does so, but ensure `.gitignore` does not ignore `deploy/runtime/`.
 
-## Phase 5: equivalence verification
+## Phase 5: local deployment-preparation verification
 
 Verify all of the following:
 
 1. Existing tests and builds have no new failures.
 2. `python scripts/verify_preservation.py verify --root . --snapshot <external-path>` reports no unauthorized source deletion, move, rename, or modification.
-3. Every packaged process starts from its generated runtime working directory. For Java, execute the stable fat JAR; for Node/Python native dependencies, validate the target Windows architecture and runtime rather than testing only on the development OS.
-4. Every discovered process is in PM2 or is explicitly excluded by the user.
-5. Frontend entry, assets, SPA fallback, API/WebSocket proxy, CORS, frontend production configuration, IIS, and PM2 all use the confirmed mapping.
+3. Run every startup check that is feasible with the local runtimes from the generated runtime working directory. For target-only artifacts or native dependencies, record concrete Windows/architecture compatibility evidence and the exact server-side startup check still required; absence of IIS or PM2 locally is not a failure.
+4. Every discovered process is represented in the generated PM2 configuration or is explicitly excluded by the user.
+5. Frontend entry, assets, SPA fallback, API/WebSocket proxy, CORS, frontend production configuration, generated IIS configuration, and generated PM2 configuration all use the confirmed mapping.
 6. The package contains no developer absolute path, production `localhost` endpoint, real secret, or writable data directory that Git Pull can overwrite.
 7. `manifest.json` records commit, worktree state, build commands, runtime versions, target architecture, UTC build time, artifacts, and SHA256 values.
 8. Confirm `deploy/runtime/**` is not ignored and every generated deployment artifact is tracked by the repository's approved Git workflow. If committing or staging is outside the user's authorization, report `BLOCKED` until that gate is completed.
 
-If a Java fat JAR, Windows-compatible Node native module, or Windows Python wheelhouse cannot be produced and started under the required conditions, return `BLOCKED`; do not claim pull-and-run deployment.
+If a required runtime artifact cannot be produced, copied, or shown compatible with the target Windows architecture, return `BLOCKED`. Do not require IIS or PM2 to be installed locally. Put target-only startup, port-owner, IIS proxy, health, and rollback checks into the generated server instructions.
 
-## Server update gate
+## Generate the server-side deployment gate
 
-Before replacing backend artifacts, follow [references/windows-iis-pm2.md](references/windows-iis-pm2.md) exactly:
+Generate instructions that require the operator to follow [references/windows-iis-pm2.md](references/windows-iis-pm2.md) on the target server. Do not execute these steps locally and do not require their results before reporting local preparation as `READY`:
 
 1. Stop only the named target PM2 processes.
 2. Run `scripts/test_server_ports.ps1` and stop if a target port is still listening. Report PID and full command line; never kill an unknown process automatically.
@@ -103,7 +103,7 @@ Before replacing backend artifacts, follow [references/windows-iis-pm2.md](refer
 
 ## Required final response
 
-State `READY` only when every hard gate passes; otherwise state `BLOCKED`. Include:
+State `READY` when every local preparation gate passes; otherwise state `BLOCKED`. Clearly say that IIS/PM2 installation, server port ownership, target startup, health, smoke, and rollback verification remain for the server operator. Include:
 
 - application name and all identified processes;
 - complete frontend/backend port mapping;

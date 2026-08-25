@@ -27,15 +27,13 @@ Generate a `web.config` for each IIS physical directory.
 
 Do not guess an API prefix or WebSocket path. If the repository does not prove it, ask.
 
-## Validation
+## Local validation and server checklist
 
 Check the generated directory, not the original build output:
 
 - open the entry point through an HTTP server rooted at the packaged directory;
 - request representative hashed assets and verify successful content responses;
 - refresh a nested SPA route and confirm fallback behavior;
-- exercise API and WebSocket proxy paths on the Windows/IIS target or a faithful staging host;
-- verify CORS/origin policy for the actual IIS binding;
 - compare important screens and flows with the baseline.
 
-An IIS configuration that has not been tested on the target Windows feature set must remain a documented deployment prerequisite; if proxy behavior is essential and cannot be validated, status is `BLOCKED`.
+Do not require IIS locally. Put API/WebSocket proxy execution, actual-binding CORS/origin checks, IIS feature checks, and target smoke tests into the generated server checklist. Missing server results do not block local `READY`; an unknown proxy path, target, or required configuration still blocks because the deployment material itself would be incomplete.
