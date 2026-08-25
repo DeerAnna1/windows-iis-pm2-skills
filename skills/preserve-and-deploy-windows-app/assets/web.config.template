@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+  <system.webServer>
+    <webSocket enabled="{{WEBSOCKET_ENABLED}}" />
+    <rewrite>
+      <rules>
+{{PROXY_RULES}}
+{{SPA_FALLBACK_RULE}}
+      </rules>
+    </rewrite>
+  </system.webServer>
+</configuration>

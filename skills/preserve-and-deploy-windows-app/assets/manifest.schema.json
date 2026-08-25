@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:preserve-and-deploy-windows-app:manifest:v1",
+  "title": "Windows IIS and PM2 deployment manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "applicationName",
+    "serverRoot",
+    "source",
+    "build",
+    "target",
+    "frontends",
+    "processes",
+    "excludedProcesses",
+    "persistentDirectories",
+    "artifacts",
+    "validation"
+  ],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "applicationName": { "type": "string", "minLength": 1 },
+    "serverRoot": { "type": "string", "pattern": "^C:/Procurement/Apps/[^/]+$" },
+    "source": {
+      "type": "object",
+      "required": ["commit", "dirty"],
+      "properties": {
+        "commit": { "type": ["string", "null"] },
+        "dirty": { "type": ["boolean", "null"] }
+      },
+      "additionalProperties": true
+    },
+    "build": {
+      "type": "object",
+      "required": ["createdAtUtc", "hostOs", "hostArchitecture", "commands"],
+      "additionalProperties": true
+    },
+    "target": {
+      "type": "object",
+      "required": ["os", "architecture", "runtimes"],
+      "additionalProperties": true
+    },
+    "frontends": { "type": "array", "items": { "$ref": "#/$defs/frontend" } },
+    "processes": { "type": "array", "items": { "$ref": "#/$defs/process" } },
+    "excludedProcesses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "reason", "userConfirmed"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "reason": { "type": "string", "minLength": 1 },
+          "userConfirmed": { "const": true }
+        },
+        "additionalProperties": false
+      }
+    },
+    "persistentDirectories": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "serverPath", "purpose"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "serverPath": { "type": "string", "minLength": 1 },
+          "purpose": { "type": "string", "minLength": 1 }
+        },
+        "additionalProperties": true
+      }
+    },
+    "artifacts": { "type": "array", "items": { "$ref": "#/$defs/artifact" } },
+    "validation": { "type": "object", "additionalProperties": true }
+  },
+  "$defs": {
+    "frontend": {
+      "type": "object",
+      "required": ["name", "port", "runtimePath", "spa", "proxies"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
+        "runtimePath": { "type": "string" },
+        "spa": { "type": "boolean" },
+        "proxies": { "type": "array" }
+      },
+      "additionalProperties": true
+    },
+    "process": {
+      "type": "object",
+      "required": ["name", "kind", "port", "runtimePath", "script"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "kind": { "enum": ["node", "java", "python", "worker", "scheduler", "other"] },
+        "port": { "type": ["integer", "null"], "minimum": 1, "maximum": 65535 },
+        "runtimePath": { "type": "string" },
+        "script": { "type": "string", "minLength": 1 }
+      },
+      "additionalProperties": true
+    },
+    "artifact": {
+      "type": "object",
+      "required": ["path", "size", "sha256"],
+      "properties": {
+        "path": { "type": "string", "minLength": 1 },
+        "size": { "type": "integer", "minimum": 0 },
+        "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+      },
+      "additionalProperties": false
+    }
+  }
+}

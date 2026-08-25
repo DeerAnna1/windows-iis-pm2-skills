@@ -1,0 +1,58 @@
+# Preservation contract and release gates
+
+Read this reference before approving any deployment plan and again before reporting completion.
+
+## Existing behavior is the contract
+
+The deployment layer may package and configure existing behavior; it does not authorize redesign. By default, only `deploy/**`, root `ecosystem.config.cjs`, and `.gitignore` may change. Any source change requires a demonstrated deployment necessity, advance disclosure, minimal scope, and complete regression verification.
+
+Preserve:
+
+- all business modules, routes, authentication and authorization behavior;
+- environment-variable names and meaning;
+- startup working directories and arguments;
+- schemas, file formats, database behavior, queues, schedules, and process counts;
+- static assets, templates, native libraries, external configuration, and runtime-support files.
+
+Do not infer that an unused-looking module is disposable. Do not replace a process with another process merely because their names or frameworks look similar.
+
+## Baseline evidence
+
+Record before changes:
+
+- Git commit, branch, and clean/dirty state;
+- relevant file snapshot and hashes;
+- original build, test, package, and feasible startup commands;
+- each command's exit status and material output;
+- unavailable checks and the exact missing condition;
+- runtime and package-manager versions.
+
+After packaging, repeat the same feasible commands. An existing failure may remain documented, but a new failure is a blocker. A check that was never run is not a pass.
+
+## Writable and persistent data
+
+Identify uploads, logs, caches, SQLite/database files, generated reports, queue data, user configuration, and temporary working state. Their server locations must not be replaced by Git Pull or by deployment artifact restoration. Document the external path, ownership/ACL, backup policy, and environment variable or configuration that points to it.
+
+If the current application writes into its source tree and the location cannot be redirected without changing behavior, return `BLOCKED` and ask for an explicit persistence design.
+
+## Artifact evidence
+
+For every artifact, record source path, deployed relative path, size, and SHA256. The manifest must also record application name, source commit and dirty state, build time in UTC, build commands, build host OS/architecture, target Windows architecture, runtime requirements, ports, process inventory, IIS sites, and validation results.
+
+Secrets are never artifact evidence. Detect likely credentials, but treat pattern scanning as a supplement to configuration review rather than proof that no secret exists.
+
+## Status decision
+
+Return `READY` only if:
+
+- the repository is one confirmed application;
+- all ports are supplied, unique, and consistently configured;
+- all processes and sites are accounted for;
+- all required runtime artifacts were locally built, copied, checksummed, and entered into Git scope;
+- deployed working-directory startup checks pass;
+- preservation comparison and regression checks introduce no failure;
+- Windows/architecture compatibility is proven for native dependencies;
+- IIS/PM2/update/rollback documentation is complete;
+- no required check remains ambiguous or unavailable.
+
+Otherwise return `BLOCKED` with the precise missing input or failed gate. There is no partial-success state.
