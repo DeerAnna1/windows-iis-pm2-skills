@@ -15,9 +15,9 @@ IIS documentation must state each site name, exact physical path, binding IP/hos
 
 ## One-time prerequisites
 
-Document the exact versions actually required, including Git, target runtime(s), PM2, IIS, Static Content, URL Rewrite, ARR proxy, and WebSocket Protocol when used. Document service-account rights, repository read/execute ACLs, external writable-directory modify ACLs, Git credentials, environment configuration, log location, and backup location.
+Document the exact versions actually required, including Git, target runtime(s), PM2, IIS, Static Content, URL Rewrite, ARR proxy, and WebSocket Protocol when used. Document service-account rights, repository read/execute ACLs, external writable-directory modify ACLs, Git credentials, environment configuration, log location, and backup location. If the local manifest reports `uninitialized`, `git-unborn`, or `parent-git`, publishing the selected project as the approved server repository is a later distribution prerequisite, not a local preparation gate.
 
-Check target ports on the server. Local repository validation cannot prove server availability.
+Check target ports on the server. Local project validation cannot prove server availability.
 
 ## PM2 commands
 

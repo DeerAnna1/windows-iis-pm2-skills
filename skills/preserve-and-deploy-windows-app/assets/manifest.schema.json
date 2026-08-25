@@ -24,8 +24,11 @@
     "serverRoot": { "type": "string", "pattern": "^C:/Procurement/Apps/[^/]+$" },
     "source": {
       "type": "object",
-      "required": ["commit", "dirty"],
+      "required": ["versionControl", "commit", "dirty"],
       "properties": {
+        "versionControl": {
+          "enum": ["uninitialized", "git-unborn", "git", "parent-git"]
+        },
         "commit": { "type": ["string", "null"] },
         "dirty": { "type": ["boolean", "null"] }
       },

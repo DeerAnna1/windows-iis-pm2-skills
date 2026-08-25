@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
-"""Read-only repository reconnaissance and deployment port-contract validation."""
+"""Read-only project reconnaissance and deployment port-contract validation."""
 
 from __future__ import annotations
 
 import argparse
 import json
 import re
-import subprocess
 import sys
 from pathlib import Path
 from typing import Iterable
@@ -69,7 +68,7 @@ PERSISTENT_NAMES = {
 
 
 def validate_application_name(name: str) -> str:
-    """Validate without modifying or sanitizing a repository-derived name."""
+    """Validate without modifying or sanitizing a project-directory-derived name."""
     if not name or name in {".", ".."}:
         raise ValueError("applicationName is empty or not a usable Windows directory name")
     if len(name) > 255 or name[-1] in {" ", "."}:
@@ -130,21 +129,13 @@ def validate_port_contract(
     return {"frontend": frontend, "backend": backend}
 
 
-def _git_root(root: Path) -> Path:
-    result = subprocess.run(
-        ["git", "-C", str(root), "rev-parse", "--show-toplevel"],
-        check=False,
-        capture_output=True,
-        text=True,
-    )
-    if result.returncode != 0:
-        raise ValueError(f"{root} is not inside a Git repository")
-    git_root = Path(result.stdout.strip()).resolve()
-    if git_root != root.resolve():
-        raise ValueError(
-            f"scope must be the Git repository root: requested {root.resolve()}, actual {git_root}"
-        )
-    return git_root
+def _project_root(root: Path) -> Path:
+    resolved = root.resolve()
+    if not resolved.exists():
+        raise ValueError(f"project directory does not exist: {resolved}")
+    if not resolved.is_dir():
+        raise ValueError(f"project root must be a directory: {resolved}")
+    return resolved
 
 
 def _iter_files(root: Path):
@@ -262,16 +253,16 @@ def inspect(
     backend_ports: Iterable[str],
     explicit_application_name: str | None = None,
 ) -> dict:
-    root = _git_root(Path(root).resolve())
+    root = _project_root(Path(root))
     application_name = validate_application_name(root.name)
     if explicit_application_name is not None and explicit_application_name != application_name:
         raise ValueError(
-            f"explicit applicationName {explicit_application_name!r} does not match repository directory {application_name!r}"
+            f"explicit applicationName {explicit_application_name!r} does not match project directory {application_name!r}"
         )
     ports = validate_port_contract(frontend_ports, backend_ports)
     components, config, persistent_candidates, existing_deploy = _discover(root)
     ambiguities = [
-        "Confirm that the Git repository contains exactly one application.",
+        "Confirm that the selected project directory contains exactly one application.",
         "Confirm every candidate component, exact entry point, process count, and whether it listens on a port.",
         "Confirm build/test/start commands, runtime versions, CORS/proxy/WebSocket routes, health checks, and writable data paths.",
     ]
@@ -285,7 +276,7 @@ def inspect(
         ambiguities.append("Backend candidates exist but no backend port/none mapping was supplied.")
     return {
         "status": "BLOCKED" if ambiguities else "READY",
-        "repositoryRoot": str(root),
+        "projectRoot": str(root),
         "applicationName": application_name,
         "serverRoot": f"C:/Procurement/Apps/{application_name}",
         "providedPorts": ports,

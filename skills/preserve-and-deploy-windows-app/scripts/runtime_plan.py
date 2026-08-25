@@ -50,7 +50,7 @@ def safe_relative(value: Any, owner: str) -> PurePosixPath:
     normalized = value.replace("\\", "/")
     path = PurePosixPath(normalized)
     if path.is_absolute() or ".." in path.parts or re.match(r"^[A-Za-z]:", normalized):
-        raise ValueError(f"{owner} must stay inside the repository: {value!r}")
+        raise ValueError(f"{owner} must stay inside the project directory: {value!r}")
     return path
 
 
@@ -64,7 +64,7 @@ def safe_source(root: Path, value: Any, owner: str) -> Path:
     try:
         resolved.relative_to(root.resolve())
     except ValueError as exc:
-        raise ValueError(f"{owner} escapes the repository: {relative.as_posix()}") from exc
+        raise ValueError(f"{owner} escapes the project directory: {relative.as_posix()}") from exc
     if relative.parts and relative.parts[0] == "deploy":
         raise ValueError(f"{owner} must be an original local build output, not deploy/**")
     candidates = [path] if path.is_symlink() else []
@@ -76,6 +76,23 @@ def safe_source(root: Path, value: Any, owner: str) -> Path:
 
 
 def git_source(root: Path) -> dict[str, Any]:
+    unavailable = {
+        "versionControl": "uninitialized",
+        "commit": None,
+        "dirty": None,
+        "worktreeStatus": [],
+    }
+    try:
+        top = subprocess.run(
+            ["git", "-C", str(root), "rev-parse", "--show-toplevel"],
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+    except FileNotFoundError:
+        return unavailable
+    if top.returncode != 0:
+        return unavailable
     commit = subprocess.run(
         ["git", "-C", str(root), "rev-parse", "HEAD"],
         check=False,
@@ -88,12 +105,22 @@ def git_source(root: Path) -> dict[str, Any]:
         capture_output=True,
         text=True,
     )
-    if commit.returncode != 0 or status.returncode != 0:
-        raise ValueError("root must be a Git repository with at least one commit")
+    exact_root = Path(top.stdout.strip()).resolve() == root.resolve()
+    if not exact_root:
+        return {
+            "versionControl": "parent-git",
+            "commit": None,
+            "dirty": None,
+            "worktreeStatus": [],
+        }
+    version_control = "git"
+    if commit.returncode != 0:
+        version_control = "git-unborn"
     return {
-        "commit": commit.stdout.strip(),
-        "dirty": bool(status.stdout.strip()),
-        "worktreeStatus": status.stdout.splitlines(),
+        "versionControl": version_control,
+        "commit": commit.stdout.strip() if commit.returncode == 0 else None,
+        "dirty": bool(status.stdout.strip()) if status.returncode == 0 else None,
+        "worktreeStatus": status.stdout.splitlines() if status.returncode == 0 else [],
     }
 
 
@@ -122,7 +149,7 @@ def validate_plan(root: Path, plan: dict[str, Any]) -> dict[str, Any]:
     application_name = plan.get("applicationName")
     if application_name != root.name:
         raise ValueError(
-            f"plan applicationName {application_name!r} must match repository directory {root.name!r}"
+            f"plan applicationName {application_name!r} must match project directory {root.name!r}"
         )
     _validate_name(application_name, "application")
     target = plan.get("target")

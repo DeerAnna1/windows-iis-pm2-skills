@@ -80,23 +80,43 @@ class InspectProjectTests(unittest.TestCase):
             self.assertTrue(report["ambiguities"])
             self.assertEqual(report["existingDeploymentFiles"], ["deploy/legacy/web.config"])
 
+    def test_inventory_accepts_a_project_directory_without_git(self):
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw) / "sample-app"
+            root.mkdir()
+            (root / "package.json").write_text(
+                json.dumps({"name": "sample-app", "scripts": {"build": "vite build"}}),
+                encoding="utf-8",
+            )
+
+            report = self.module.inspect(
+                root,
+                frontend_ports=["web=5186"],
+                backend_ports=[],
+                explicit_application_name="sample-app",
+            )
+
+            self.assertEqual(report["projectRoot"], str(root.resolve()))
+            self.assertEqual(report["applicationName"], "sample-app")
+
 
 class PrepareRuntimeTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.module = load_script("prepare_runtime")
 
-    def create_project(self, raw: str):
+    def create_project(self, raw: str, *, initialize_git: bool = True):
         root = Path(raw) / "sample-app"
         root.mkdir()
-        subprocess.run(["git", "init", "-q", str(root)], check=True)
-        subprocess.run(
-            ["git", "-C", str(root), "config", "user.email", "test@example.invalid"],
-            check=True,
-        )
-        subprocess.run(
-            ["git", "-C", str(root), "config", "user.name", "Test"], check=True
-        )
+        if initialize_git:
+            subprocess.run(["git", "init", "-q", str(root)], check=True)
+            subprocess.run(
+                ["git", "-C", str(root), "config", "user.email", "test@example.invalid"],
+                check=True,
+            )
+            subprocess.run(
+                ["git", "-C", str(root), "config", "user.name", "Test"], check=True
+            )
         frontend = root / "build" / "frontend"
         backend = root / "build" / "backend"
         frontend.mkdir(parents=True)
@@ -105,8 +125,9 @@ class PrepareRuntimeTests(unittest.TestCase):
         (frontend / "app.js").write_text("console.log('ready')", encoding="utf-8")
         (backend / "server.js").write_text("console.log('server')", encoding="utf-8")
         (root / "tracked.txt").write_text("baseline", encoding="utf-8")
-        subprocess.run(["git", "-C", str(root), "add", "."], check=True)
-        subprocess.run(["git", "-C", str(root), "commit", "-qm", "baseline"], check=True)
+        if initialize_git:
+            subprocess.run(["git", "-C", str(root), "add", "."], check=True)
+            subprocess.run(["git", "-C", str(root), "commit", "-qm", "baseline"], check=True)
         return root
 
     def valid_plan(self):
@@ -221,6 +242,36 @@ class PrepareRuntimeTests(unittest.TestCase):
             for artifact in manifest["artifacts"]:
                 content = (root / artifact["path"]).read_bytes()
                 self.assertEqual(hashlib.sha256(content).hexdigest(), artifact["sha256"])
+
+    def test_prepare_accepts_a_project_directory_without_git(self):
+        with tempfile.TemporaryDirectory() as raw:
+            root = self.create_project(raw, initialize_git=False)
+            plan_path = root / "plan.json"
+            plan_path.write_text(json.dumps(self.valid_plan()), encoding="utf-8")
+
+            result = self.module.prepare(root, plan_path)
+
+            self.assertEqual(result["status"], "prepared")
+            manifest = json.loads((root / "deploy/manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(manifest["source"]["versionControl"], "uninitialized")
+            self.assertIsNone(manifest["source"]["commit"])
+            self.assertIsNone(manifest["source"]["dirty"])
+
+    def test_prepare_does_not_enforce_parent_repository_ignore_rules(self):
+        with tempfile.TemporaryDirectory() as raw:
+            root = self.create_project(raw, initialize_git=False)
+            parent = Path(raw)
+            subprocess.run(["git", "init", "-q", str(parent)], check=True)
+            (parent / ".gitignore").write_text("sample-app/deploy/\n", encoding="utf-8")
+            plan_path = root / "plan.json"
+            plan_path.write_text(json.dumps(self.valid_plan()), encoding="utf-8")
+
+            result = self.module.prepare(root, plan_path)
+
+            self.assertEqual(result["status"], "prepared")
+            self.assertFalse((root / ".gitignore").exists())
+            manifest = json.loads((root / "deploy/manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(manifest["source"]["versionControl"], "parent-git")
 
     def test_prepare_rejects_application_name_mismatch(self):
         with tempfile.TemporaryDirectory() as raw:

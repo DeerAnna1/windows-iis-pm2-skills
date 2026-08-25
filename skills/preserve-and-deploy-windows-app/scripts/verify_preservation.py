@@ -105,16 +105,16 @@ def capture(root: Path, snapshot_path: Path) -> dict[str, Any]:
     root = Path(root).resolve()
     snapshot_path = Path(snapshot_path).resolve()
     if not root.is_dir():
-        raise ValueError(f"repository root does not exist: {root}")
+        raise ValueError(f"project root does not exist: {root}")
     try:
         snapshot_path.relative_to(root)
     except ValueError:
         pass
     else:
-        raise ValueError("preservation snapshot must be stored outside the repository")
+        raise ValueError("preservation snapshot must be stored outside the project directory")
     snapshot = {
         "schemaVersion": 1,
-        "repositoryRootName": root.name,
+        "projectRootName": root.name,
         "createdAtUtc": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
         "excludedDeploymentPaths": sorted(ALLOWED_TOP_LEVEL | ALLOWED_FILES),
         "files": _snapshot_files(root),
@@ -137,9 +137,10 @@ def _read_snapshot(snapshot_path: Path) -> dict[str, Any]:
 def verify(root: Path, snapshot_path: Path) -> dict[str, Any]:
     root = Path(root).resolve()
     baseline = _read_snapshot(snapshot_path)
-    if baseline.get("repositoryRootName") != root.name:
+    snapshot_root_name = baseline.get("projectRootName", baseline.get("repositoryRootName"))
+    if snapshot_root_name != root.name:
         raise ValueError(
-            f"snapshot is for repository {baseline.get('repositoryRootName')!r}, not {root.name!r}"
+            f"snapshot is for project {snapshot_root_name!r}, not {root.name!r}"
         )
     current = _snapshot_files(root)
     before = baseline["files"]

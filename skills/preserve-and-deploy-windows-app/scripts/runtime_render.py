@@ -171,6 +171,7 @@ Application repository: `{server_root}`
 - IIS Static Content and URL Rewrite; install ARR proxy when proxies are listed.
 - IIS WebSocket Protocol when any generated proxy is marked WebSocket.
 - Git access, PM2 startup persistence, service-account read/execute access to the repository, and modify access only to external writable directories.
+- If `manifest.json` reports `uninitialized`, `git-unborn`, or `parent-git`, first publish this selected project directory as the approved server repository; this is a distribution step, not a local packaging gate.
 
 ## Secure one-time configuration
 

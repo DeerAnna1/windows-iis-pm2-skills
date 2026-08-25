@@ -6,15 +6,15 @@ license: Apache-2.0
 
 # Preserve and Deploy a Windows App
 
-Adapt one existing Git repository into one Windows Server application whose locally built runtime artifacts are committed under `deploy/runtime/`. Preserve current behavior first; prefer an additive deployment layer over source changes. Run this skill in the user's local project workspace. Do not assume that local IIS, PM2, Windows Server, or target-server access exists.
+Adapt one existing project directory into one Windows Server application and place locally built runtime artifacts under `deploy/runtime/`. Preserve current behavior first; prefer an additive deployment layer over source changes. Run this skill in the user's local project workspace. Git, local IIS, PM2, Windows Server, and target-server access are not local prerequisites. Git is needed only later if the chosen server update workflow uses Git Pull.
 
 ## Non-negotiable gates
 
-- Treat the Git root directory name as `applicationName`. If the user supplies a name, it must equal the intended server repository directory.
+- Treat the selected project directory name as `applicationName`. If the user supplies a name, it must equal the intended server application directory.
 - The server root is `C:/Procurement/Apps/<applicationName>`. Never rename source directories to satisfy deployment naming.
-- Confirm the repository contains one application. Multiple modules are allowed only when they are parts of that application. If it contains independent applications, return `BLOCKED` and request a narrower repository or split.
+- Confirm the selected project directory contains one application. Multiple modules are allowed only when they are parts of that application. If it contains independent applications, return `BLOCKED` and request a narrower directory or split.
 - Require the user to provide a unique port for every IIS site and every network-listening backend. Require `none` for non-listening workers and schedulers. Never allocate, renumber, or infer ports.
-- Reject missing, ambiguous, out-of-range, or duplicate ports before changing files. Only repository conflicts can be checked locally; require the server-side port check before deployment.
+- Reject missing, ambiguous, out-of-range, or duplicate ports before changing files. Only project-configuration conflicts can be checked locally; require the server-side port check before deployment.
 - Do not delete, move, rename, or rewrite business source by default. Do not upgrade frameworks, dependencies, databases, or runtimes, and do not change routes, authentication, environment-variable meaning, startup arguments, or data structures.
 - Never put secrets in the repository. Generate only `.env.example` files and one-time server configuration instructions.
 - Keep writable uploads, logs, caches, databases, and queues outside paths replaced by Git Pull or runtime packaging.
@@ -22,9 +22,9 @@ Adapt one existing Git repository into one Windows Server application whose loca
 
 ## Phase 1: read-only reconnaissance
 
-Do not modify the repository during this phase.
+Do not modify the project during this phase.
 
-1. Locate the Git root and establish `applicationName`. Validate it as a Windows directory name; ask rather than silently sanitizing an unsafe or unclear name.
+1. Select the project root and establish `applicationName`. Validate it as a Windows directory name; ask rather than silently sanitizing an unsafe or unclear name. Detect Git metadata when available, but do not require Git.
 2. Inventory every frontend, HTTP API, WebSocket server, worker, scheduler, queue consumer, and helper process. Record exact entry points, working directories, arguments, runtime versions, build/test/start/package commands, and process counts.
 3. Inventory frontend entry points, build tools, output directories, route mode, static assets, templates, native libraries, proxies, CORS, WebSocket paths, health checks, environment variables, external configuration, and writable or persistent data.
 4. Inspect existing IIS, PM2, container, service, CI, and deployment configuration. Treat discoveries as candidates until confirmed by project evidence or the user.
@@ -36,9 +36,9 @@ Stop and ask for clarification when an entry point, artifact, application bounda
 
 Before deployment changes:
 
-1. Record Git commit and worktree state.
-2. Run the repository's existing build, test, package, and feasible startup checks. Record pass, fail, and unavailable separately; existing failures are baseline facts, not deployment regressions.
-3. Capture a source snapshot outside the repository with `python scripts/verify_preservation.py capture --root . --snapshot <external-path>`.
+1. Record Git commit and worktree state when available; otherwise record version control as `uninitialized`.
+2. Run the project's existing build, test, package, and feasible startup checks. Record pass, fail, and unavailable separately; existing failures are baseline facts, not deployment regressions.
+3. Capture a source snapshot outside the project with `python scripts/verify_preservation.py capture --root . --snapshot <external-path>`.
 4. Record runtime versions and target Windows CPU architecture.
 
 ## Phase 3: present and confirm the plan
@@ -74,7 +74,7 @@ Use the original build commands locally. Copy, never move, complete outputs into
 
 Read [references/runtime-plan.md](references/runtime-plan.md), then run `python scripts/prepare_runtime.py --root . --plan <reviewed-plan.json>`. Use `--replace` only after reviewing existing generated deployment targets. The script copies artifacts, creates `manifest.json`, generates `checksums.sha256`, renders `web.config`, creates one root `ecosystem.config.cjs`, writes the four deployment documents, and blocks unsafe release residue. Do not package real `.env` files.
 
-Keep original `dist/`, `target/`, and similar output ignored if the project already does so, but ensure `.gitignore` does not ignore `deploy/runtime/`.
+Keep original `dist/`, `target/`, and similar output ignored if the project already does so. When the project is already under Git, ensure `.gitignore` does not ignore `deploy/runtime/`. Do not create or require a Git repository merely to finish local preparation.
 
 ## Phase 5: local deployment-preparation verification
 
@@ -85,9 +85,9 @@ Verify all of the following:
 3. Run every startup check that is feasible with the local runtimes from the generated runtime working directory. For target-only artifacts or native dependencies, record concrete Windows/architecture compatibility evidence and the exact server-side startup check still required; absence of IIS or PM2 locally is not a failure.
 4. Every discovered process is represented in the generated PM2 configuration or is explicitly excluded by the user.
 5. Frontend entry, assets, SPA fallback, API/WebSocket proxy, CORS, frontend production configuration, generated IIS configuration, and generated PM2 configuration all use the confirmed mapping.
-6. The package contains no developer absolute path, production `localhost` endpoint, real secret, or writable data directory that Git Pull can overwrite.
-7. `manifest.json` records commit, worktree state, build commands, runtime versions, target architecture, UTC build time, artifacts, and SHA256 values.
-8. Confirm `deploy/runtime/**` is not ignored and every generated deployment artifact is tracked by the repository's approved Git workflow. If committing or staging is outside the user's authorization, report `BLOCKED` until that gate is completed.
+6. The package contains no developer absolute path, production `localhost` endpoint, real secret, or writable data directory that deployment replacement can overwrite.
+7. `manifest.json` records version-control state, optional Git commit/worktree metadata, build commands, runtime versions, target architecture, UTC build time, artifacts, and SHA256 values.
+8. If Git is already initialized, confirm `deploy/runtime/**` is not ignored. If Git is absent, report the later initialization/publish steps separately; the absence of Git, staging permission, a commit, or a remote does not block local `READY`.
 
 If a required runtime artifact cannot be produced, copied, or shown compatible with the target Windows architecture, return `BLOCKED`. Do not require IIS or PM2 to be installed locally. Put target-only startup, port-owner, IIS proxy, health, and rollback checks into the generated server instructions.
 
@@ -109,6 +109,6 @@ State `READY` when every local preparation gate passes; otherwise state `BLOCKED
 - complete frontend/backend port mapping;
 - full IIS physical path for each site;
 - PM2 first-start and update commands;
-- locally generated artifacts committed to the repository;
+- locally generated artifacts and their Git readiness (`git`, `git-unborn`, `parent-git`, or `uninitialized`);
 - one-time server prerequisites;
 - verification results, blockers, and rollback path.

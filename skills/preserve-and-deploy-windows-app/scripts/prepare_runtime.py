@@ -114,8 +114,21 @@ def _install(stage_root: Path, root: Path, replace: bool) -> None:
 
 
 def _ensure_runtime_not_ignored(root: Path) -> bool:
+    try:
+        repository = subprocess.run(
+            ["git", "-C", str(root), "rev-parse", "--show-toplevel"],
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+    except FileNotFoundError:
+        return False
+    if repository.returncode != 0 or Path(repository.stdout.strip()).resolve() != root.resolve():
+        return False
+
     runtime_files = [path for path in (root / "deploy" / "runtime").rglob("*") if path.is_file()]
     relative_files = [path.relative_to(root).as_posix() for path in runtime_files]
+
     def check_ignored():
         return subprocess.run(
             ["git", "-C", str(root), "check-ignore", "--stdin"],
@@ -139,7 +152,7 @@ def _ensure_runtime_not_ignored(root: Path) -> bool:
     recheck = check_ignored()
     if recheck.returncode == 0:
         raise ValueError(
-            "deploy/runtime is still ignored after the safe .gitignore exception; resolve repository ignore rules"
+            "deploy/runtime is still ignored after the safe .gitignore exception; resolve Git ignore rules"
         )
     if recheck.returncode != 1:
         raise OSError(f"git check-ignore failed after .gitignore update: {recheck.stderr.strip()}")
